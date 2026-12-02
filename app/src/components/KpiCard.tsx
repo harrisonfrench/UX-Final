@@ -4,6 +4,7 @@ import { deltaOf, seriesFor, statusOf, valueParts } from '../data/metrics';
 import type { TeamId } from '../data/teams';
 import { pathFor, useNav } from '../hooks/useNav';
 import { Sparkline } from './Charts';
+import { CountUp } from './CountUp';
 import { useDialogs } from './DialogContext';
 import { Icon } from './Icon';
 import { StatusChip } from './StatusChip';
@@ -11,9 +12,10 @@ import { StatusChip } from './StatusChip';
 /**
  * Card anatomy (annotation T3): name + ⓘ, value, change since start of period,
  * sparkline with target, status chip and target. The whole card opens the
- * drill-down (T5); ⓘ opens the definition (T4).
+ * drill-down (T5); ⓘ opens the definition (T4). `featured` = the filled blue tile
+ * (first card on a page, as in the reference). It is brand color, not status.
  */
-export function KpiCard({ kpi, team }: { kpi: KpiId; team: TeamId }) {
+export function KpiCard({ kpi, team, featured = false }: { kpi: KpiId; team: TeamId; featured?: boolean }) {
   const { period } = useNav();
   const { openKpi } = useDialogs();
   const k = KPIS[kpi];
@@ -23,7 +25,7 @@ export function KpiCard({ kpi, team }: { kpi: KpiId; team: TeamId }) {
   const tone = delta.tone === 1 ? ' better' : delta.tone === 2 ? ' worse' : '';
 
   return (
-    <article className="card kpi-card">
+    <article className={`card kpi-card${featured ? ' featured' : ''}`}>
       <Link className="kpi-card-link" to={pathFor(k.view, team, period)} aria-label={`${k.name}: ${num} ${unit}. ${delta.text}. Open trend.`} />
       <div className="card-head" style={{ alignItems: 'center' }}>
         <span className="kpi-name">{k.name}</span>
@@ -32,7 +34,7 @@ export function KpiCard({ kpi, team }: { kpi: KpiId; team: TeamId }) {
         </button>
       </div>
       <div className="kpi-value">
-        <span className="kpi-number">{num}</span>
+        <CountUp className="kpi-number" value={num} />
         {unit && <span className="kpi-unit">{unit}</span>}
       </div>
       <span className={`delta${tone}`}>{delta.text}</span>

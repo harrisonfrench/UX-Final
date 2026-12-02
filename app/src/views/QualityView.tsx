@@ -26,9 +26,9 @@ export function QualityView({ team }: { team: TeamId }) {
 
   return (
     <>
-      <PageHeader title={`Quality & stability · ${teamName(team)}`} subtitle="Is quality getting better or worse, and are changes shipping safely?" teamTabs />
+      <PageHeader title={`Quality & stability · ${teamName(team)}`} accent={teamName(team)} subtitle="Is quality getting better or worse, and are changes shipping safely?" teamTabs />
       <div className="grid-4">
-        <KpiCard kpi="pipe" team={team} /><KpiCard kpi="cov" team={team} /><KpiCard kpi="esc" team={team} /><KpiCard kpi="cfr" team={team} />
+        <KpiCard kpi="pipe" team={team} featured /><KpiCard kpi="cov" team={team} /><KpiCard kpi="esc" team={team} /><KpiCard kpi="cfr" team={team} />
       </div>
       <div className="grid-2">
         {/* Q1: Dexter-named metrics with targets */}

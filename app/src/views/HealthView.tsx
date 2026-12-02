@@ -18,9 +18,9 @@ export function HealthView({ team }: { team: TeamId }) {
 
   return (
     <>
-      <PageHeader title={`Team health · ${teamName(team)}`} subtitle="Is the team’s workload sustainable, and what is pulling time away from planned work?" teamTabs />
+      <PageHeader title={`Team health · ${teamName(team)}`} accent={teamName(team)} subtitle="Is the team’s workload sustainable, and what is pulling time away from planned work?" teamTabs />
       <div className="grid-3">
-        <KpiCard kpi="pulse" team={team} />
+        <KpiCard kpi="pulse" team={team} featured />
         <KpiCard kpi="unpl" team={team} />
         {/* H1: anonymous, 5+ responses, never used for appraisals */}
         <section className="card" style={{ padding: 16, gap: 8 }} aria-labelledby="privacy">

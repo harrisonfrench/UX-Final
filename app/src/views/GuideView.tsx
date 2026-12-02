@@ -1,57 +1,67 @@
+import { Link } from 'react-router-dom';
 import { KPIS, KPI_ORDER, REJECTED_METRICS } from '../data/kpis';
 import { PageHeader } from '../components/PageHeader';
+import { CountUp } from '../components/CountUp';
+import { useDialogs } from '../components/DialogContext';
+import { Icon } from '../components/Icon';
+import { pathFor, useNav } from '../hooks/useNav';
+
+/** Tile styles rotate like the reference card grid: blue, light glass, deep navy. */
+const STYLES = ['tile-brand', 'tile-glass', 'tile-navy'] as const;
 
 /** G1: every KPI documented. G2: rejected metrics and why. */
 export function GuideView() {
+  const { lastTeam, period } = useNav();
+  const { openKpi } = useDialogs();
   return (
     <>
-      <PageHeader title="KPI guide" subtitle="What each KPI means, how it is calculated, and how it could be gamed. Every KPI is team-level only." periodToggle={false} />
-      <section className="card" style={{ padding: 8 }} aria-label="KPI definitions">
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col" style={{ width: '15%' }}>KPI</th>
-              <th scope="col" style={{ width: '27%' }}>Definition and formula</th>
-              <th scope="col" style={{ width: '12%' }}>Source</th>
-              <th scope="col" style={{ width: '19%' }}>Decision it supports</th>
-              <th scope="col" style={{ width: '9%' }}>Target</th>
-              <th scope="col">Gaming risk and guard</th>
-            </tr>
-          </thead>
-          <tbody>
-            {KPI_ORDER.map((id) => {
-              const k = KPIS[id];
-              return (
-                <tr key={id}>
-                  <th scope="row" style={{ background: 'none', verticalAlign: 'top' }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{k.name}</div>
-                    <div style={{ fontWeight: 400, fontSize: 12, color: 'var(--ink-2)' }}>{k.group}</div>
-                  </th>
-                  <td><div style={{ fontSize: 13 }}>{k.definition}</div><div style={{ fontSize: 12, color: 'var(--ink-2)', marginTop: 4 }}>{k.formula}</div></td>
-                  <td style={{ fontSize: 13 }}>{k.source}</td>
-                  <td style={{ fontSize: 13 }}>{k.question}</td>
-                  <td style={{ fontSize: 13 }}>{k.targetLabel}</td>
-                  <td style={{ fontSize: 13 }}>{k.gaming}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
-      <section className="card" aria-labelledby="rejected">
-        <div className="card-head-text">
-          <h2 className="card-title" id="rejected">Metrics we chose not to show</h2>
-          <p className="card-sub">Each was considered and rejected for a reason.</p>
-        </div>
-        <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: '300px 1fr', rowGap: 12, columnGap: 12 }}>
-          {REJECTED_METRICS.map((r) => (
-            <div key={r.name} style={{ display: 'contents' }}>
-              <dt style={{ fontWeight: 600 }}>{r.name}</dt>
-              <dd style={{ margin: 0, color: 'var(--ink-2)' }}>{r.reason}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <PageHeader title="KPI guide" accent="guide" subtitle="What each KPI means, how it is calculated, and how it could be gamed. Every KPI is team-level only." periodToggle={false} />
+      <div className="guide">
+        <ul className="guide-grid" aria-label="KPI definitions">
+          {KPI_ORDER.map((id, i) => {
+            const k = KPIS[id];
+            return (
+              <li key={id} className={`card guide-tile ${STYLES[i % 3]}`}>
+                <div className="guide-top">
+                  <span className="type-badge">{k.group}</span>
+                  <h2 className="guide-name">{k.name}</h2>
+                  <p className="guide-def">{k.definition}</p>
+                  <p className="guide-formula">{k.formula}</p>
+                </div>
+                <dl className="guide-dl">
+                  <div><dt>Source</dt><dd>{k.source}</dd></div>
+                  <div><dt>Decision it supports</dt><dd>{k.question}</dd></div>
+                  <div><dt>Target</dt><dd>{k.targetLabel}</dd></div>
+                  <div><dt>Gaming risk and guard</dt><dd>{k.gaming}</dd></div>
+                </dl>
+                <div className="guide-foot">
+                  <span className="guide-meta">{k.group} · team level</span>
+                  <button className="round-sm" onClick={() => openKpi(id)} aria-label={`Open ${k.name} definition`}><Icon name="info" size={14} /></button>
+                  <Link className="round-sm" to={pathFor(k.view, lastTeam, period)} aria-label={`Open ${k.name} trend`}><Icon name="upright" size={14} /></Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <section className="card collections" aria-labelledby="rejected">
+          <div className="card-head-text">
+            <h2 className="card-title" id="rejected">Metrics we chose not to show</h2>
+            <p className="card-sub">Each was considered and rejected for a reason.</p>
+          </div>
+          <dl className="rejected-list">
+            {REJECTED_METRICS.map((r) => (
+              <div key={r.name} className="rejected-row">
+                <span className="row-ico" aria-hidden><Icon name="x" size={14} /></span>
+                <div>
+                  <dt>{r.name}</dt>
+                  <dd>{r.reason}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
+          <p className="collections-total"><CountUp className="collections-num" value={String(KPI_ORDER.length)} /> KPIs in use, {REJECTED_METRICS.length} rejected</p>
+        </section>
+      </div>
     </>
   );
 }

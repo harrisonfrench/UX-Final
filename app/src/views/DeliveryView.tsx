@@ -24,9 +24,9 @@ export function DeliveryView({ team }: { team: TeamId }) {
 
   return (
     <>
-      <PageHeader title={`Delivery · ${teamName(team)}`} subtitle="Is the team meeting its sprint commitments, and where is work slowing down?" teamTabs />
+      <PageHeader title={`Delivery · ${teamName(team)}`} accent={teamName(team)} subtitle="Is the team meeting its sprint commitments, and where is work slowing down?" teamTabs />
       <div className="grid-3">
-        <KpiCard kpi="commit" team={team} /><KpiCard kpi="burn" team={team} /><KpiCard kpi="cycle" team={team} />
+        <KpiCard kpi="commit" team={team} featured /><KpiCard kpi="burn" team={team} /><KpiCard kpi="cycle" team={team} />
       </div>
       <div className="grid-2">
         {/* D1: burndown with ideal line */}

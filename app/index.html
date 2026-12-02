@@ -4,7 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="402 SWEG team metrics dashboard prototype (CBIS 4230 final project). Sample data only." />
+    <link rel="icon" type="image/png" href="/src/assets/logo.png" />
     <title>402 SWEG · Team Metrics</title>
+    <script>
+      // Apply the saved theme before first paint (light by default, like the reference).
+      try { if (localStorage.getItem('sweg-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

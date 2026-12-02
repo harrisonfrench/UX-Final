@@ -78,8 +78,8 @@ export function LineChart({ labels, series, min, max, ticks, format = fmtDefault
           const li = s.values.length - 1;
           return (
             <g key={s.name}>
-              <polyline points={pts} fill="none" stroke={s.color} strokeWidth={s.dash ? 1.5 : 2} strokeDasharray={s.dash} strokeLinejoin="round" strokeLinecap="round" />
-              {!s.dash && <circle cx={X(li)} cy={Y(s.values[li])} r={4} fill={s.color} stroke="#fff" strokeWidth={2} />}
+              <polyline className={s.dash ? 'fade-in' : 'draw'} pathLength={s.dash ? undefined : 1} points={pts} fill="none" stroke={s.color} strokeWidth={s.dash ? 1.5 : 2} strokeDasharray={s.dash} strokeLinejoin="round" strokeLinecap="round" />
+              {!s.dash && <circle className="pop" cx={X(li)} cy={Y(s.values[li])} r={4} fill={s.color} stroke="var(--chart-dot-ring)" strokeWidth={2} />}
               {s.endLabel && <EndLabel x={X(li)} y={Y(s.values[li])} text={s.endLabel} right={s.endRight} below={s.endBelow} />}
             </g>
           );
@@ -88,7 +88,7 @@ export function LineChart({ labels, series, min, max, ticks, format = fmtDefault
           <g pointerEvents="none">
             <line x1={X(hover)} x2={X(hover)} y1={PAD.top} y2={PAD.top + ph} stroke="var(--baseline)" />
             {series.map((s) => s.values[hover] != null && (
-              <circle key={s.name} cx={X(hover)} cy={Y(s.values[hover])} r={4} fill={s.dash ? '#fff' : s.color} stroke={s.color} strokeWidth={2} />
+              <circle key={s.name} cx={X(hover)} cy={Y(s.values[hover])} r={4} fill={s.dash ? 'var(--chart-dot-ring)' : s.color} stroke={s.color} strokeWidth={2} />
             ))}
           </g>
         )}
@@ -111,8 +111,8 @@ function EndLabel({ x, y, text, right, below }: { x: number; y: number; text: st
   const lx = right ? x + 8 : x - w - 6;
   const ly = right ? y - 9 : below ? y + 6 : y - 24;
   return (
-    <g>
-      <rect x={lx} y={ly} width={w} height={18} rx={3} fill="#fff" />
+    <g className="pop">
+      <rect x={lx} y={ly} width={w} height={18} rx={9} fill="var(--chart-label-bg)" />
       <text x={lx + 4} y={ly + 13} fontSize={12} fontWeight={600} fill="var(--ink)">{text}</text>
     </g>
   );
@@ -159,7 +159,7 @@ export function BarChart({ labels, values, max, ticks, format = fmtDefault, targ
           const y = Y(v), h = Math.max(1, Y(0) - y), r = Math.min(4, h / 2);
           const x = X(i) - bw / 2;
           return (
-            <path key={i} d={`M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${y + h} Z`}
+            <path key={i} className="bar" d={`M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${y + h} Z`}
               fill="var(--series)" opacity={hover == null || hover === i ? 1 : 0.55} />
           );
         })}
@@ -169,7 +169,7 @@ export function BarChart({ labels, values, max, ticks, format = fmtDefault, targ
             <text x={L + pw + 8} y={Y(target.value) + 4} fontSize={11} fontWeight={500} fill="var(--target)">{target.label}</text>
           </g>
         )}
-        <text x={X(last)} y={Y(values[last]) - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ink)">{format(values[last])}</text>
+        <text className="pop" x={X(last)} y={Y(values[last]) - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ink)">{format(values[last])}</text>
         {values.map((_, i) => (
           <rect key={i} x={L + i * band} y={PAD.top} width={band} height={ph} fill="transparent"
             onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
@@ -191,8 +191,8 @@ export function HBarChart({ items, max, format = fmtDefault, ariaLabel }: { item
       {items.map((it) => (
         <div key={it.label} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 56px', alignItems: 'center', gap: 10 }}>
           <span style={{ color: 'var(--ink-2)', fontSize: 13 }}>{it.label}</span>
-          <span style={{ background: 'var(--series-track)', borderRadius: 4, height: 16, overflow: 'hidden' }}>
-            <span style={{ display: 'block', height: '100%', width: `${Math.max(2, (it.value / max) * 100)}%`, background: 'var(--series)', borderRadius: 4 }} />
+          <span className="hbar-track">
+            <span className="hbar-fill" style={{ width: `${Math.max(2, (it.value / max) * 100)}%` }} />
           </span>
           <span style={{ fontWeight: 600, fontSize: 13 }}>{format(it.value)}</span>
         </div>
@@ -212,9 +212,9 @@ export function Sparkline({ values, target, height = 36 }: { values: number[]; t
   return (
     <div ref={ref} aria-hidden>
       <svg width={width} height={height} style={{ display: 'block', overflow: 'visible' }}>
-        {target != null && <line x1={0} x2={width} y1={Y(target)} y2={Y(target)} stroke="var(--baseline)" strokeDasharray="3 3" />}
-        <polyline points={values.map((v, i) => `${X(i)},${Y(v)}`).join(' ')} fill="none" stroke="var(--series)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={X(li)} cy={Y(values[li])} r={3} fill="var(--series)" />
+        {target != null && <line x1={0} x2={width} y1={Y(target)} y2={Y(target)} stroke="var(--spark-target, var(--baseline))" strokeDasharray="3 3" />}
+        <polyline className="draw" pathLength={1} points={values.map((v, i) => `${X(i)},${Y(v)}`).join(' ')} fill="none" stroke="var(--spark, var(--series))" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <circle className="pop" cx={X(li)} cy={Y(values[li])} r={3} fill="var(--spark, var(--series))" />
       </svg>
     </div>
   );

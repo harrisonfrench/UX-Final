@@ -1,52 +1,217 @@
-/* Design tokens. Same values as the Figma design system page (3 · Design system).
-   Contrast ratios are in docs/design-system.md. Light theme only for now. */
+/* Design tokens: "402 glass" theme. Layout, glass and motion follow the reference recording
+   (/STYLE_SPEC.md); colors come from the 402d Software Engineering Group emblem (logo.png):
+   navy shield, royal-blue globe, gold border / wrench / bolts, silver gear, red continents.
+   Every color, radius, blur and timing lives here. Components read these variables only.
+   Light is the default; [data-theme='dark'] on <html> switches the theme. */
 :root {
   color-scheme: light;
 
-  /* Surfaces */
-  --page: #f4f4f1;
-  --surface: #ffffff;
-  --subtle: #f6f5f1;
-  --seg: #ecebe6;
+  /* Brand (emblem) */
+  --brand: #0b2a8f;          /* emblem blue. White on it 11.6:1 */
+  --brand-2: #1e4fb0;        /* lit bar fill */
+  --brand-fill: #0b2a8f;     /* filled tiles; brighter in dark mode */
+  --hero-a: #2f5bc4;
+  --hero-b: #0a1f7a;
+  --navy: #0a1236;           /* deep feature cards */
+  --ink-navy: #070c24;       /* primary buttons, selected chips */
+  --on-primary: #ffffff;
+  --gold: #f2c230;           /* emblem gold: active nav, ring, highlights */
+  --gold-2: #a86c00;
+  --red: #e1182b;            /* emblem red: only the bell badge; Off target uses --bad-* */
+  --on-dark: #ffffff;
+  --on-dark-2: rgba(255, 255, 255, 0.8);
+  --on-dark-line: rgba(255, 255, 255, 0.16);
+  --on-dark-fill: rgba(255, 255, 255, 0.12);
+  --on-dark-fill-2: rgba(255, 255, 255, 0.22);
+  --on-dark-border: rgba(255, 255, 255, 0.35);
+  --sheen: rgba(255, 255, 255, 0.14);
+  --pill-light: #ffffff;
+  --pill-light-ink: #070c24;
+  --glow-a: #fde68a;
+  --glow-b: #d49a12;
+  --glow-ink: #070c24;
+  --glow-shadow: 0 0 18px rgba(242, 194, 48, 0.55);
+  --navy-sheen: rgba(30, 79, 176, 0.35);
+  --logo-shadow: 0 4px 8px rgba(0, 0, 0, 0.35);
 
-  /* Ink */
-  --ink: #0b0b0b;          /* 19.68:1 on white */
-  --ink-2: #52514e;        /* 7.94:1 */
-  --muted: #6b6a65;        /* 5.42:1, axis text and captions */
+  /* Background (gradient mesh stands in for a blurred photo) */
+  --bg-base: #26386e;
+  --bg-1: #9fb6e8;
+  --bg-2: #3f62b5;
+  --bg-3: #dfe6f3;
+  --bg-4: #0d1a4a;
+  --bg-5: #c9a54a;           /* a little gold warmth, like lamp light */
+  --bg-veil: rgba(236, 241, 252, 0.06);
+
+  /* Glass */
+  --glass: rgba(230, 236, 248, 0.62);
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --blur-panel: blur(30px) saturate(140%);
+  --blur-bg: blur(40px);
+  --card: rgba(247, 249, 255, 0.64);
+  --card-strong: rgba(250, 251, 255, 0.86);
+  --tile: rgba(252, 253, 255, 0.72);
+  --seg: rgba(250, 251, 255, 0.76);
+  --sidebar: rgba(10, 18, 54, 0.92);
+  --sidebar-icon: rgba(255, 255, 255, 0.74);
+  --tooltip: #070c24;
+
+  /* Ink (AA on --card; see STYLE_SPEC §8) */
+  --ink: #0a1236;
+  --ink-2: #2f3b5c;
+  --muted: #47526f;
+  --accent: #0b2a8f;         /* links and the accent word in headlines */
 
   /* Lines */
-  --line: #e4e3dd;         /* card borders */
-  --grid: #e1e0d9;         /* chart gridlines */
-  --baseline: #c3c2b7;     /* chart baseline, input borders */
+  --line: rgba(10, 18, 54, 0.09);
+  --grid: rgba(10, 18, 54, 0.1);
+  --baseline: rgba(10, 18, 54, 0.28);
+  --hatch: rgba(11, 42, 143, 0.2);
 
-  /* Brand */
-  --accent: #184f95;       /* 8.10:1 */
-  --accent-bg: #e8f0fb;
+  /* Legacy names still read by views */
+  --surface: var(--card-strong);
+  --subtle: rgba(255, 255, 255, 0.45);
 
   /* Data */
-  --series: #2a78d6;       /* team series, graphics only (4.42:1) */
-  --series-track: #f1f0ec;
-  --median: #6b6a65;       /* org median, dashed */
-  --target: #52514e;       /* target lines, dashed */
+  --series: #1446a8;
+  --series-track: rgba(11, 42, 143, 0.08);
+  --median: #6a7591;
+  --target: #2f3b5c;
+  --chart-dot-ring: #f7f9ff;
+  --chart-label-bg: rgba(250, 251, 255, 0.95);
 
   /* Status: always icon + word + color */
-  --good: #0ca30c;
-  --warn: #fab219;
-  --bad: #d03b3b;
-  --good-bg: #e7f5e7;  --good-fg: #006300;
-  --warn-bg: #fff4d6;  --warn-fg: #8a5a00;
-  --bad-bg: #fbe9e9;   --bad-fg: #a32020;
-  --delta-good: #006300;
-  --delta-bad: #d03b3b;
+  --good-bg: #dcefdc;  --good-fg: #1e6b2a;
+  --warn-bg: #fbebc8;  --warn-fg: #7a4e00;
+  --bad-bg: #fadde0;   --bad-fg: #b0141f;
+  --chip-ink: #0a1236;
+  --delta-good: #1e6b2a;
+  --delta-bad: #b0141f;
+  --badge: var(--red);       /* notification count on the bell */
+  --badge-dark: rgba(7, 12, 36, 0.82);
+  --on-brand-good: #b8f0c2;  /* deltas on filled blue tiles, >= 7:1 */
+  --on-brand-bad: #ffc9cf;
+  --link-on-dark: #f6d77a;
 
   /* Type */
-  --font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --fs-title: 56px;  --lh-title: 60px;  --fw-title: 300;
+  --fs-big: 34px;
+  --fs-body: 14px;
 
   /* Space and shape */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --shadow-dialog: 0 8px 24px rgba(0, 0, 0, 0.18);
-  --focus: 0 0 0 3px rgba(24, 79, 149, 0.35);
+  --r-panel: 28px;
+  --r-card: 22px;
+  --r-tile: 16px;
+  --r-pill: 999px;
+  --radius: var(--r-tile);
+  --radius-lg: var(--r-card);
+  --panel-inset: 16px;
+
+  /* Depth */
+  --shadow-panel: 0 30px 80px -20px rgba(5, 12, 50, 0.5);
+  --shadow-card: 0 1px 2px rgba(5, 12, 50, 0.06), 0 8px 24px -12px rgba(5, 12, 50, 0.2);
+  --shadow-card-hover: 0 2px 4px rgba(5, 12, 50, 0.08), 0 18px 40px -16px rgba(5, 12, 50, 0.34);
+  --shadow-soft: 0 6px 16px -6px rgba(5, 12, 50, 0.5);
+  --shadow-pop: 0 8px 20px rgba(0, 0, 0, 0.25);
+  --shadow-dialog: 0 30px 80px -10px rgba(5, 10, 40, 0.5);
+  --backdrop: rgba(7, 12, 36, 0.45);
+  --focus: 0 0 0 3px rgba(11, 42, 143, 0.4);
+  --focus-color: #0b2a8f;
+  --hover-tint: rgba(11, 42, 143, 0.07);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-theme: cubic-bezier(0.7, 0, 0.25, 1);
+  --dur-fast: 150ms;
+  --dur-hover: 200ms;
+  --dur-shell: 160ms;
+  --dur-enter: 400ms;
+  --dur-row: 360ms;
+  --dur-count: 800ms;
+  --dur-fill: 900ms;
+  --dur-glow: 450ms;
+  --dur-theme: 560ms;
+  --stagger-card: 60ms;
+  --stagger-row: 40ms;
+  --delay-first: 120ms;
+  --rise: 8px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --brand-fill: #1d4fc4;
+  --hero-a: #2347a8;
+  --hero-b: #0a1450;
+  --navy: #060b22;
+  --ink-navy: #e9eefc;
+  --on-primary: #070c24;
+  --navy-sheen: rgba(242, 194, 48, 0.12);
+
+  --bg-base: #070b1e;
+  --bg-1: #1b2c66;
+  --bg-2: #0e1840;
+  --bg-3: #24304f;
+  --bg-4: #02040d;
+  --bg-5: #4a3a12;
+  --bg-veil: rgba(0, 0, 0, 0.35);
+
+  --glass: rgba(12, 18, 46, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --card: rgba(255, 255, 255, 0.05);
+  --card-strong: rgba(20, 28, 64, 0.96);
+  --tile: rgba(255, 255, 255, 0.06);
+  --seg: rgba(255, 255, 255, 0.07);
+  --sidebar: rgba(4, 8, 26, 0.95);
+  --tooltip: #000000;
+
+  --ink: #eef2fc;
+  --ink-2: #cfd7ec;
+  --muted: #a9b4d0;
+  --accent: #f2c94c;
+
+  --line: rgba(255, 255, 255, 0.08);
+  --grid: rgba(255, 255, 255, 0.1);
+  --baseline: rgba(255, 255, 255, 0.3);
+  --hatch: rgba(143, 177, 255, 0.22);
+  --subtle: rgba(255, 255, 255, 0.06);
+
+  --series: #8fb1ff;
+  --series-track: rgba(255, 255, 255, 0.08);
+  --median: #a3aecb;
+  --target: #cfd7ec;
+  --chart-dot-ring: #111a40;
+  --chart-label-bg: #111a40;
+
+  --delta-good: #8fdc9b;
+  --delta-bad: #ff9faa;
+  --badge: #ff4d5e;
+  --badge-dark: rgba(0, 0, 0, 0.55);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
+  --shadow-soft: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --focus: 0 0 0 3px rgba(242, 201, 76, 0.55);
+  --focus-color: #f2c94c;
+  --hover-tint: rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-enter: 150ms;
+    --dur-row: 150ms;
+    --dur-fill: 1ms;
+    --dur-glow: 1ms;
+    --stagger-card: 0ms;
+    --stagger-row: 0ms;
+    --delay-first: 0ms;
+    --rise: 0px;
+  }
 }

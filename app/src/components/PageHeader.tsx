@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { attentionItems } from '../data/metrics';
 import { DATA_AS_OF, DATA_SOURCES, TEAMS } from '../data/teams';
 import { pathFor, useNav } from '../hooks/useNav';
 import { useDialogs } from './DialogContext';
@@ -7,6 +8,8 @@ import { Icon } from './Icon';
 
 interface Props {
   title: string;
+  /** Part of the title shown in the accent color (must be a substring of title). */
+  accent?: string;
   subtitle: string;
   /** Show the team tabs (team-level views only). */
   teamTabs?: boolean;
@@ -17,8 +20,14 @@ interface Props {
   extra?: ReactNode;
 }
 
+function Title({ title, accent }: { title: string; accent?: string }) {
+  const at = accent ? title.lastIndexOf(accent) : -1;
+  if (!accent || at < 0) return <>{title}</>;
+  return <>{title.slice(0, at)}<span className="accent">{accent}</span>{title.slice(at + accent.length)}</>;
+}
+
 /** Title, then filters in one row in the same place on every screen (annotation T1). */
-export function PageHeader({ title, subtitle, teamTabs = false, periodToggle = true, exportButton }: Props) {
+export function PageHeader({ title, accent, subtitle, teamTabs = false, periodToggle = true, exportButton }: Props) {
   const { view, team, period, lastTeam } = useNav();
   const { openExport } = useDialogs();
   const current = team ?? lastTeam;
@@ -27,7 +36,7 @@ export function PageHeader({ title, subtitle, teamTabs = false, periodToggle = t
     <header className="page-head">
       <div className="page-head-top">
         <div>
-          <h1 className="page-title">{title}</h1>
+          <h1 className="page-title"><Title title={title} accent={accent} /></h1>
           <p className="page-sub">{subtitle}</p>
         </div>
         {exportButton && (
@@ -42,9 +51,15 @@ export function PageHeader({ title, subtitle, teamTabs = false, periodToggle = t
             <div className="filter">
               <span className="filter-label" id="team-label">Team</span>
               <div className="seg" role="group" aria-labelledby="team-label">
-                {TEAMS.map((t) => (
-                  <Link key={t.id} to={pathFor(view, t.id, period)} aria-current={t.id === current ? 'page' : undefined}>{t.name}</Link>
-                ))}
+                {TEAMS.map((t) => {
+                  const n = attentionItems([t.id]).length;
+                  return (
+                    <Link key={t.id} to={pathFor(view, t.id, period)} aria-current={t.id === current ? 'page' : undefined}
+                      aria-label={`${t.name}, ${n} ${n === 1 ? 'KPI needs' : 'KPIs need'} attention`}>
+                      {t.name}<span className="seg-count" aria-hidden>{n}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -1,45 +1,85 @@
-import { Link, Outlet } from 'react-router-dom';
-import { pathFor, useNav, type View } from '../hooks/useNav';
-import { Icon, type IconName } from './Icon';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { attentionItems } from '../data/metrics';
+import { pathFor, useNav } from '../hooks/useNav';
+import { useTheme } from '../hooks/useTheme';
+import { Icon } from './Icon';
+import { NAV } from './navItems';
 import { DialogProvider } from './DialogContext';
+import { TopBar } from './TopBar';
+import logo from '../assets/logo.png';
 
-const NAV: { view: View; label: string; icon: IconName }[] = [
-  { view: 'leader', label: 'Leadership overview', icon: 'grid' },
-  { view: 'overview', label: 'Team overview', icon: 'users' },
-  { view: 'delivery', label: 'Delivery', icon: 'flag' },
-  { view: 'quality', label: 'Quality & stability', icon: 'shield' },
-  { view: 'health', label: 'Team health', icon: 'heart' },
-  { view: 'guide', label: 'KPI guide', icon: 'book' },
-];
+/** How long the entrance animations run before the view drops the .entering class. */
+const ENTER_MS = 2200;
 
 export function Layout() {
   const { view, period, lastTeam } = useNav();
+  const location = useLocation();
+  const { theme, toggle } = useTheme();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const viewKey = location.pathname + location.search;
+  // The view stays in its entrance state until the stagger has finished.
+  const [settledKey, setSettledKey] = useState<string | null>(null);
+  const entering = settledKey !== viewKey;
+  const activeIdx = NAV.findIndex((n) => n.view === view);
+  const attention = attentionItems().length;
+
+  // Page change: number each card and table row so CSS can stagger them, reset scroll.
+  useLayoutEffect(() => {
+    const root = viewRef.current;
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>('.page-head, .hero, .card').forEach((el, i) => el.style.setProperty('--i', String(i)));
+    root.querySelectorAll('table').forEach((t) =>
+      t.querySelectorAll<HTMLElement>('tbody tr').forEach((tr, r) => tr.style.setProperty('--r', String(r))));
+    root.querySelectorAll<HTMLElement>('.attention-list li').forEach((li, r) => li.style.setProperty('--r', String(r)));
+    scrollRef.current?.scrollTo({ top: 0 });
+    const t = window.setTimeout(() => setSettledKey(viewKey), ENTER_MS);
+    return () => window.clearTimeout(t);
+  }, [viewKey]);
+
+  const focusSearch = () => document.getElementById('global-search')?.focus();
+
   return (
     <DialogProvider>
-      <a className="skip-link" href="#main">Skip to content</a>
-      <div className="app">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
+      <div className="backdrop" aria-hidden />
+      <div className="shell">
         <nav className="sidebar" aria-label="Dashboard views">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden>402</span>
-            <span>
-              <span className="brand-org" style={{ display: 'block' }}>402 SWEG</span>
-              <span className="brand-name">Team Metrics</span>
-            </span>
+          <img className="brand-logo" src={logo} alt="402nd Software Engineering Group" width={40} height={41} />
+          <div className="nav-list">
+            {activeIdx >= 0 && <span className="nav-glow" style={{ ['--idx' as string]: activeIdx }} aria-hidden><span className="nav-tab" /></span>}
+            {NAV.map((n) => (
+              <Link key={n.view} className="nav-item" to={pathFor(n.view, lastTeam, period)} aria-label={n.label} aria-current={view === n.view ? 'page' : undefined}>
+                <Icon name={n.icon} size={18} />
+                <span className="tip" aria-hidden>
+                  {n.label}
+                  {n.view === 'leader' && attention > 0 && <b>{attention}</b>}
+                </span>
+              </Link>
+            ))}
           </div>
-          {NAV.map((n) => (
-            <Link key={n.view} className="nav-item" to={pathFor(n.view, lastTeam, period)} aria-current={view === n.view ? 'page' : undefined}>
-              <Icon name={n.icon} size={18} />
-              {n.label}
-            </Link>
-          ))}
-          <div className="sidebar-note">
-            <strong>Sample data</strong>
-            Teams and numbers are made up for this prototype. Team-level data only.
+          <div className="nav-foot">
+            <button className="nav-item" onClick={focusSearch} aria-label="Search (Ctrl or Command K)">
+              <Icon name="search" size={18} />
+              <span className="tip" aria-hidden>Search <b>⌘K</b></span>
+            </button>
+            <button ref={toggleRef} className="nav-item" onClick={() => toggle(toggleRef.current)}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+              <span className="tip" aria-hidden>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+            </button>
           </div>
         </nav>
-        <main className="main" id="main">
-          <Outlet />
-        </main>
+        <div className="content" ref={scrollRef}>
+          <TopBar />
+          <main className="main" id="main" tabIndex={-1}>
+            <div key={viewKey} ref={viewRef} className={`view${entering ? ' entering' : ''}`}>
+              <Outlet />
+            </div>
+          </main>
+        </div>
       </div>
     </DialogProvider>
   );
