@@ -56,6 +56,12 @@ export function statusOf(kpi: KpiId, team: TeamId): Status {
     const r = v / TEAM_DATA[team].burn.scope;
     return r <= k.target ? 0 : r <= k.watch ? 1 : 2;
   }
+  return statusForValue(kpi, v);
+}
+
+/** Status of any single value against a KPI's target and watch zone. */
+export function statusForValue(kpi: KpiId, v: number): Status {
+  const k = KPIS[kpi];
   if (k.direction > 0) return v >= k.target ? 0 : v >= k.watch ? 1 : 2;
   return v <= k.target ? 0 : v <= k.watch ? 1 : 2;
 }

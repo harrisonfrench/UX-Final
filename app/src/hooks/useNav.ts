@@ -1,6 +1,7 @@
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { Period } from '../data/metrics';
 import { isTeamId, type TeamId } from '../data/teams';
+import { BAR_CHARTS, isBarChartId } from '../data/bars';
 
 export type View = 'leader' | 'overview' | 'delivery' | 'quality' | 'health' | 'guide';
 
@@ -11,6 +12,7 @@ let lastTeam: TeamId = 'ai';
  *   #/                         Leadership overview
  *   #/team/mp                  Team overview
  *   #/team/mp/delivery         Delivery drill-down (also quality, health)
+ *   #/team/mp/bar/commit/S20   Details for one bar (sidebar shows its parent view)
  *   #/guide                    KPI guide
  * and ?period=12 for the last 12 sprints (default is 6).
  */
@@ -26,7 +28,8 @@ export function useNav() {
     team = parts[1];
     lastTeam = team;
     const v = parts[2];
-    view = v === 'delivery' || v === 'quality' || v === 'health' ? v : 'overview';
+    if (v === 'bar' && isBarChartId(parts[3])) view = BAR_CHARTS[parts[3]].view;
+    else view = v === 'delivery' || v === 'quality' || v === 'health' ? v : 'overview';
   }
   return { view, team, period, lastTeam };
 }

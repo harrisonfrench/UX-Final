@@ -6,6 +6,7 @@ import { PageHeader } from '../components/PageHeader';
 import { windowed, windowLabels } from '../data/metrics';
 import { PULSE_QUESTIONS, SURVEYS, TEAM_DATA, UNPLANNED_SOURCES, teamName, type TeamId } from '../data/teams';
 import { useNav } from '../hooks/useNav';
+import { barPath } from '../data/bars';
 
 export function HealthView({ team }: { team: TeamId }) {
   const { period } = useNav();
@@ -14,6 +15,7 @@ export function HealthView({ team }: { team: TeamId }) {
   const pulseLast = d.pulse[d.pulse.length - 1];
   const sprints = windowLabels('sprint', period);
   const unpl = windowed(d.unpl, 'sprint', period);
+  const sprintHref = (i: number) => barPath(team, 'unpl', sprints[i], period);
   const bySource = UNPLANNED_SOURCES.map((s, i) => ({ label: s, value: d.unplBySource[i] })).sort((a, b) => b.value - a.value);
 
   return (
@@ -40,19 +42,19 @@ export function HealthView({ team }: { team: TeamId }) {
             series={[{ name: 'Pulse score', values: d.pulse, color: 'var(--series)', endLabel: pulseLast.toFixed(1), endBelow: pulseLast < 4 }]} />
         </ChartCard>
         <ChartCard title="Pulse by question" subtitle="Nov 2026 survey, 1–5 scale">
-          <HBarChart items={PULSE_QUESTIONS.map((q, i) => ({ label: q, value: d.pulseByQuestion[i] }))} max={5} format={(v) => v.toFixed(1)}
+          <HBarChart items={PULSE_QUESTIONS.map((q, i) => ({ label: q, value: d.pulseByQuestion[i] }))} max={5} format={(v) => v.toFixed(1)} hrefFor={(l) => barPath(team, 'pulseq', l, period)}
             ariaLabel={`Pulse by question: ${PULSE_QUESTIONS.map((q, i) => `${q} ${d.pulseByQuestion[i]}`).join(', ')}.`} />
         </ChartCard>
       </div>
       <div className="grid-2">
         <ChartCard title="Unplanned work" subtitle="Work added after sprint planning, % of sprint, per sprint" kpi="unpl" legend={[{ label: 'Target', color: 'var(--target)', dashed: true }]}
-          table={<DataTable columns={['Sprint', 'Unplanned work']} rows={sprints.map((s, i) => [s, `${unpl[i]}%`])} />}>
-          <BarChart labels={sprints} values={unpl} max={40} ticks={[0, 20, 40]} format={(v) => `${v}%`} target={{ value: 20, label: 'Target ≤20%' }}
+          table={<DataTable columns={['Sprint', 'Unplanned work']} rows={sprints.map((s, i) => [s, `${unpl[i]}%`])} rowHref={sprintHref} />}>
+          <BarChart labels={sprints} values={unpl} max={40} ticks={[0, 20, 40]} format={(v) => `${v}%`} target={{ value: 20, label: 'Target ≤20%' }} hrefFor={sprintHref}
             ariaLabel={`Unplanned work per sprint, latest ${unpl[unpl.length - 1]}%. Target 20% or lower.`} />
         </ChartCard>
         {/* H2: unplanned work by source */}
         <ChartCard title="Where unplanned work came from" subtitle="Sprint 23, % of sprint by source">
-          <HBarChart items={bySource} max={15} format={(v) => `${v}%`}
+          <HBarChart items={bySource} max={15} format={(v) => `${v}%`} hrefFor={(l) => barPath(team, 'source', l, period)}
             ariaLabel={`Unplanned work by source: ${bySource.map((s) => `${s.label} ${s.value}%`).join(', ')}.`} />
         </ChartCard>
       </div>

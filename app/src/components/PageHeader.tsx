@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { attentionItems } from '../data/metrics';
-import { DATA_AS_OF, DATA_SOURCES, TEAMS } from '../data/teams';
+import { DATA_AS_OF, DATA_SOURCES, TEAMS, type TeamId } from '../data/teams';
 import { pathFor, useNav } from '../hooks/useNav';
 import { useDialogs } from './DialogContext';
 import { Icon } from './Icon';
@@ -18,6 +18,8 @@ interface Props {
   /** Show the Export for leadership review button. */
   exportButton?: 'primary' | 'secondary';
   extra?: ReactNode;
+  /** Where each team tab links to. Defaults to the same view for that team. */
+  teamPath?: (team: TeamId) => string;
 }
 
 function Title({ title, accent }: { title: string; accent?: string }) {
@@ -27,7 +29,7 @@ function Title({ title, accent }: { title: string; accent?: string }) {
 }
 
 /** Title, then filters in one row in the same place on every screen (annotation T1). */
-export function PageHeader({ title, accent, subtitle, teamTabs = false, periodToggle = true, exportButton }: Props) {
+export function PageHeader({ title, accent, subtitle, teamTabs = false, periodToggle = true, exportButton, teamPath }: Props) {
   const { view, team, period, lastTeam } = useNav();
   const { openExport } = useDialogs();
   const current = team ?? lastTeam;
@@ -54,7 +56,7 @@ export function PageHeader({ title, accent, subtitle, teamTabs = false, periodTo
                 {TEAMS.map((t) => {
                   const n = attentionItems([t.id]).length;
                   return (
-                    <Link key={t.id} to={pathFor(view, t.id, period)} aria-current={t.id === current ? 'page' : undefined}
+                    <Link key={t.id} to={teamPath ? teamPath(t.id) : pathFor(view, t.id, period)} aria-current={t.id === current ? 'page' : undefined}
                       aria-label={`${t.name}, ${n} ${n === 1 ? 'KPI needs' : 'KPIs need'} attention`}>
                       {t.name}<span className="seg-count" aria-hidden>{n}</span>
                     </Link>

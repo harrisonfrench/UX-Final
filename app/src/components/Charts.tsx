@@ -4,6 +4,7 @@
 // value only, hover tooltip on every chart, and a table view for screen readers.
 
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useWidth } from '../hooks/useWidth';
 
 const PAD = { top: 14, bottom: 26 };
@@ -128,11 +129,16 @@ interface BarChartProps {
   height?: number;
   barMax?: number;
   ariaLabel: string;
+  /** Router path of each bar's details page. Makes every bar a link. */
+  hrefFor?: (i: number) => string;
+  /** Highlight one bar (used on the bar details page). */
+  selected?: number;
 }
 
-export function BarChart({ labels, values, max, ticks, format = fmtDefault, target, height = 230, barMax = 28, ariaLabel }: BarChartProps) {
+export function BarChart({ labels, values, max, ticks, format = fmtDefault, target, height = 230, barMax = 28, ariaLabel, hrefFor, selected }: BarChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
   const L = 44, R = target ? 92 : 24;
   const pw = Math.max(40, width - L - R), ph = height - PAD.top - PAD.bottom;
   const n = labels.length;
@@ -141,11 +147,12 @@ export function BarChart({ labels, values, max, ticks, format = fmtDefault, targ
   const X = (i: number) => L + (i + 0.5) * band;
   const Y = (v: number) => PAD.top + ph - (v / max) * ph;
   const step = n > 8 ? 2 : 1;
-  const last = values.length - 1;
+  const last = selected ?? values.length - 1;
+  const lit = hover ?? selected;
 
   return (
-    <div className="chart" ref={ref}>
-      <svg width={width} height={height} role="img" aria-label={ariaLabel}>
+    <div className={`chart${hrefFor ? ' chart-links' : ''}`} ref={ref}>
+      <svg width={width} height={height} role={hrefFor ? 'group' : 'img'} aria-label={ariaLabel}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={L} x2={L + pw} y1={Math.round(Y(t)) + 0.5} y2={Math.round(Y(t)) + 0.5} stroke={t === 0 ? 'var(--baseline)' : 'var(--grid)'} />
@@ -160,7 +167,7 @@ export function BarChart({ labels, values, max, ticks, format = fmtDefault, targ
           const x = X(i) - bw / 2;
           return (
             <path key={i} className="bar" d={`M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${y + h} Z`}
-              fill="var(--series)" opacity={hover == null || hover === i ? 1 : 0.55} />
+              fill="var(--series)" opacity={lit == null || lit === i ? 1 : 0.45} />
           );
         })}
         {target && (
@@ -170,33 +177,63 @@ export function BarChart({ labels, values, max, ticks, format = fmtDefault, targ
           </g>
         )}
         <text className="pop" x={X(last)} y={Y(values[last]) - 8} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--ink)">{format(values[last])}</text>
-        {values.map((_, i) => (
-          <rect key={i} x={L + i * band} y={PAD.top} width={band} height={ph} fill="transparent"
-            onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
-        ))}
+        {focus != null && (
+          <rect x={L + focus * band + 2} y={PAD.top - 4} width={band - 4} height={ph + 8} rx={8} fill="none" stroke="var(--focus-color)" strokeWidth={2} pointerEvents="none" />
+        )}
+        {values.map((v, i) => {
+          const hit = <rect x={L + i * band} y={PAD.top} width={band} height={ph} fill="transparent"
+            onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />;
+          return hrefFor ? (
+            <a key={i} className="bar-hit" href={`#${hrefFor(i)}`} aria-label={`${labels[i]}: ${format(v)}. Open details.`}
+              aria-current={selected === i ? 'page' : undefined}
+              onFocus={() => { setFocus(i); setHover(i); }} onBlur={() => { setFocus(null); setHover(null); }}>{hit}</a>
+          ) : <g key={i}>{hit}</g>;
+        })}
       </svg>
       {hover != null && (
         <div className="tooltip" style={{ left: X(hover), top: Y(values[hover]) }}>
           <strong>{labels[hover]}</strong>{format(values[hover])}
+          {hrefFor && hover !== selected && <span className="tooltip-hint">Click for details</span>}
         </div>
       )}
     </div>
   );
 }
 
+interface HBarProps {
+  items: { label: string; value: number }[];
+  max: number;
+  format?: (v: number) => string;
+  ariaLabel: string;
+  /** Router path of each row's details page. Makes every row a link. */
+  hrefFor?: (label: string) => string;
+  /** Highlight one row by label. */
+  selected?: string;
+}
+
 /** Horizontal bars for breakdowns. Values are always printed, so no tooltip needed. */
-export function HBarChart({ items, max, format = fmtDefault, ariaLabel }: { items: { label: string; value: number }[]; max: number; format?: (v: number) => string; ariaLabel: string }) {
+export function HBarChart({ items, max, format = fmtDefault, ariaLabel, hrefFor, selected }: HBarProps) {
   return (
-    <div className="chart" role="img" aria-label={ariaLabel} style={{ display: 'flex', flexDirection: 'column', gap: 18, padding: '8px 0' }}>
-      {items.map((it) => (
-        <div key={it.label} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 56px', alignItems: 'center', gap: 10 }}>
-          <span style={{ color: 'var(--ink-2)', fontSize: 13 }}>{it.label}</span>
-          <span className="hbar-track">
-            <span className="hbar-fill" style={{ width: `${Math.max(2, (it.value / max) * 100)}%` }} />
-          </span>
-          <span style={{ fontWeight: 600, fontSize: 13 }}>{format(it.value)}</span>
-        </div>
-      ))}
+    <div className="chart hbar-list" role={hrefFor ? 'list' : 'img'} aria-label={ariaLabel}>
+      {items.map((it) => {
+        const row = (
+          <>
+            <span className="hbar-label">{it.label}</span>
+            <span className="hbar-track">
+              <span className="hbar-fill" style={{ width: `${Math.max(2, (it.value / max) * 100)}%` }} />
+            </span>
+            <span className="hbar-value">{format(it.value)}</span>
+          </>
+        );
+        const dim = selected != null && selected !== it.label ? ' dim' : '';
+        return hrefFor ? (
+          <Link key={it.label} role="listitem" className={`hbar-row hbar-link${dim}`} to={hrefFor(it.label)}
+            aria-label={`${it.label}: ${format(it.value)}. Open details.`} aria-current={selected === it.label ? 'page' : undefined}>
+            {row}
+            <span className="hbar-go" aria-hidden><svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg></span>
+          </Link>
+        ) : <div key={it.label} className={`hbar-row${dim}`}>{row}</div>;
+      })}
     </div>
   );
 }
@@ -236,11 +273,13 @@ export function Legend({ items }: { items: LegendItem[] }) {
 }
 
 /** Accessible data table behind a chart. */
-export function DataTable({ columns, rows }: { columns: string[]; rows: (string | number)[][] }) {
+export function DataTable({ columns, rows, rowHref }: { columns: string[]; rows: (string | number)[][]; rowHref?: (i: number) => string }) {
   return (
     <table className="table chart-table">
       <thead><tr>{columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row" style={{ background: 'none', fontWeight: 500 }}>{c}</th> : <td key={j}>{c}</td>))}</tr>)}</tbody>
+      <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j === 0
+        ? <th key={j} scope="row" style={{ background: 'none', fontWeight: 500 }}>{rowHref ? <Link className="link" to={rowHref(i)}>{c}</Link> : c}</th>
+        : <td key={j}>{c}</td>))}</tr>)}</tbody>
     </table>
   );
 }

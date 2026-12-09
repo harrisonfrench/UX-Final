@@ -10,6 +10,7 @@ import './styles/tokens.css';
 import './styles/app.css';
 import { Layout } from './components/Layout';
 import { isTeamId, type TeamId } from './data/teams';
+import { BarDetailRoute } from './views/BarDetailView';
 import { DeliveryView } from './views/DeliveryView';
 import { GuideView } from './views/GuideView';
 import { HealthView } from './views/HealthView';
@@ -34,6 +35,7 @@ const router = createHashRouter([
       { path: 'team/:team/delivery', element: <WithTeam render={(t) => <DeliveryView key={t} team={t} />} /> },
       { path: 'team/:team/quality', element: <WithTeam render={(t) => <QualityView key={t} team={t} />} /> },
       { path: 'team/:team/health', element: <WithTeam render={(t) => <HealthView key={t} team={t} />} /> },
+      { path: 'team/:team/bar/:chart/:key', element: <WithTeam render={(t) => <BarDetailRoute team={t} />} /> },
       { path: 'guide', element: <GuideView /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

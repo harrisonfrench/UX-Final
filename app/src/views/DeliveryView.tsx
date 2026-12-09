@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { idealRemaining, windowed, windowLabels } from '../data/metrics';
 import { CURRENT_SPRINT, STORY_SIZES, TEAM_DATA, teamName, type TeamId } from '../data/teams';
 import { useNav } from '../hooks/useNav';
+import { barPath, cycleBySize } from '../data/bars';
 
 export function DeliveryView({ team }: { team: TeamId }) {
   const { period } = useNav();
@@ -17,7 +18,8 @@ export function DeliveryView({ team }: { team: TeamId }) {
   const commit = windowed(d.commit, 'sprint', period);
   const cycle = windowed(d.cycle, 'sprint', period);
   const cycleTop = Math.max(10, Math.ceil(Math.max(...cycle) + 1));
-  const sizes = d.cycleBySize.map((v) => Math.round(v * (period === 12 ? 0.97 : 1) * 10) / 10);
+  const sizes = cycleBySize(team, period);
+  const sprintHref = (i: number) => barPath(team, 'commit', sprints[i], period);
   const left = d.burn.remaining[d.burn.remaining.length - 1];
   const byStatus = d.aging.reduce<Record<string, number>>((a, x) => ({ ...a, [x.status]: (a[x.status] ?? 0) + 1 }), {});
   const [topStatus, topCount] = Object.entries(byStatus).sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
@@ -42,8 +44,8 @@ export function DeliveryView({ team }: { team: TeamId }) {
         {/* D2: commitment met vs 85% target */}
         <ChartCard title="Sprint commitment met" subtitle="% of committed work items done, per sprint" kpi="commit"
           legend={[{ label: 'Target', color: 'var(--target)', dashed: true }]}
-          table={<DataTable columns={['Sprint', 'Commitment met']} rows={sprints.map((s, i) => [s, `${commit[i]}%`])} />}>
-          <BarChart labels={sprints} values={commit} max={100} ticks={[0, 50, 100]} format={(v) => `${v}%`} target={{ value: 85, label: 'Target 85%' }}
+          table={<DataTable columns={['Sprint', 'Commitment met']} rows={sprints.map((s, i) => [s, `${commit[i]}%`])} rowHref={sprintHref} />}>
+          <BarChart labels={sprints} values={commit} max={100} ticks={[0, 50, 100]} format={(v) => `${v}%`} target={{ value: 85, label: 'Target 85%' }} hrefFor={sprintHref}
             ariaLabel={`Commitment met per sprint, latest ${commit[commit.length - 1]}%. Target 85%.`} />
         </ChartCard>
       </div>
@@ -57,7 +59,7 @@ export function DeliveryView({ team }: { team: TeamId }) {
         </ChartCard>
         {/* D3: cycle time by story size */}
         <ChartCard title="Cycle time by story size" subtitle={`Average days per item, last ${period} sprints. Use it to plan work of a given size.`}>
-          <HBarChart items={STORY_SIZES.map((s, i) => ({ label: s, value: sizes[i] }))} max={Math.max(18, sizes[3])} format={(v) => `${v.toFixed(1)} d`}
+          <HBarChart items={STORY_SIZES.map((s, i) => ({ label: s, value: sizes[i] }))} max={Math.max(18, sizes[3])} format={(v) => `${v.toFixed(1)} d`} hrefFor={(l) => barPath(team, 'size', l, period)}
             ariaLabel={`Average cycle time: ${STORY_SIZES.map((s, i) => `${s} ${sizes[i]} days`).join(', ')}.`} />
         </ChartCard>
       </div>

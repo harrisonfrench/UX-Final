@@ -5,6 +5,7 @@ import { PageHeader } from '../components/PageHeader';
 import { orgMedianSeries, windowed, windowLabels } from '../data/metrics';
 import { TEAM_DATA, teamName, type TeamId } from '../data/teams';
 import { useNav } from '../hooks/useNav';
+import { barPath } from '../data/bars';
 
 const TRIO: LegendItem[] = [
   { label: 'This team', color: 'var(--series)' },
@@ -22,6 +23,7 @@ export function QualityView({ team }: { team: TeamId }) {
   const esc = windowed(d.esc, 'month', period);
   const cfr = windowed(d.cfr, 'month', period);
   const pct = (v: number) => `${v}%`;
+  const monthHref = (i: number) => barPath(team, 'esc', months[i], period);
   const last = (a: number[]) => a[a.length - 1];
 
   return (
@@ -54,8 +56,8 @@ export function QualityView({ team }: { team: TeamId }) {
       <div className="grid-2">
         {/* Q2: escaped defects */}
         <ChartCard title="Escaped defects" subtitle="Bugs found after release, per month" kpi="esc" legend={[{ label: 'Target', color: 'var(--target)', dashed: true }]}
-          table={<DataTable columns={['Month', 'Escaped defects']} rows={months.map((m, i) => [m, esc[i]])} />}>
-          <BarChart labels={months} values={esc} max={6} ticks={[0, 3, 6]} target={{ value: 2, label: 'Target ≤2' }} barMax={40}
+          table={<DataTable columns={['Month', 'Escaped defects']} rows={months.map((m, i) => [m, esc[i]])} rowHref={monthHref} />}>
+          <BarChart labels={months} values={esc} max={6} ticks={[0, 3, 6]} target={{ value: 2, label: 'Target ≤2' }} barMax={40} hrefFor={monthHref}
             ariaLabel={`Escaped defects per month, latest ${last(esc)}. Target 2 or fewer.`} />
         </ChartCard>
         {/* Q3: change failure rate keeps speed honest */}
