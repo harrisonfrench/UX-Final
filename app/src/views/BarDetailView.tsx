@@ -8,7 +8,7 @@ import { StatusChip } from '../components/StatusChip';
 import { BAR_CHARTS, barPath, isBarChartId, type BarChartDef, type BarChartId } from '../data/bars';
 import { KPIS } from '../data/kpis';
 import { median, statusForValue } from '../data/metrics';
-import { SCENARIO, SCENARIO_SPRINTS, scenarioFor, type SprintScenario } from '../data/scenario';
+import { SCENARIO, SCENARIO_SPRINTS, carriedIn, committedCount, doneCount, scenarioFor, type NotDoneItem, type SprintScenario } from '../data/scenario';
 import { TEAMS, TEAM_DATA, teamName, type TeamId } from '../data/teams';
 import { pathFor, useNav } from '../hooks/useNav';
 
@@ -94,12 +94,14 @@ function BarDetailView({ team, chart, barKey }: { team: TeamId; chart: BarChartI
         </section>
       </div>
 
+      {sprint && <SprintCard s={sprint} team={team} chart={chart} lead={meaning(def, team, period, barKey, v, sprint, diffText)} />}
+
       <div className="grid-2">
         <section className="card" aria-labelledby="means">
-          <h2 className="card-title" id="means">What this bar means</h2>
-          <p className="detail-lead">{meaning(def, team, period, barKey, v, sprint, diffText)}</p>
+          <h2 className="card-title" id="means">{sprint ? 'How this number is worked out' : 'What this bar means'}</h2>
+          {!sprint && <p className="detail-lead">{meaning(def, team, period, barKey, v, sprint, diffText)}</p>}
           <dl className="detail-dl">
-            <div><dt>How it is worked out</dt><dd>{sprint && chart === 'commit' ? `${sprint.done} done ÷ ${sprint.committed} committed × 100 = ${v}%. Counts items, not story points.` : k.formula}</dd></div>
+            <div><dt>How it is worked out</dt><dd>{sprint && chart === 'commit' ? `${doneCount(sprint)} done ÷ ${committedCount(sprint)} committed × 100 = ${v}%. Counts items, not story points. Items added after planning do not count.` : k.formula}</dd></div>
             <div><dt>What is counted</dt><dd>{def.scope}</dd></div>
             <div><dt>Data source</dt><dd>{k.source}</dd></div>
             <div><dt>How it could be gamed</dt><dd>{k.gaming}</dd></div>
@@ -121,8 +123,6 @@ function BarDetailView({ team, chart, barKey }: { team: TeamId; chart: BarChartI
           )}
         </section>
       </div>
-
-      {sprint && <ScenarioCard s={sprint} team={team} chart={chart} />}
 
       {monthSprints.length > 0 && (
         <section className="card" aria-labelledby="month">
@@ -157,39 +157,67 @@ function StepLink({ to, label, dir }: { to: string | null; label: string; dir: '
   );
 }
 
-function ScenarioCard({ s, team, chart }: { s: SprintScenario; team: TeamId; chart: BarChartId }) {
+const STATUS_TAG: Record<NotDoneItem['status'], string> = {
+  'To Do': 'Not started', 'In Progress': 'In progress', 'Code Review': 'In code review', 'In Review': 'In review',
+};
+
+function Item({ text, tag }: { text: string; tag?: string }) {
+  const [id, ...rest] = text.split(' ');
+  return <><span className="mono item-id">{id}</span> {rest.join(' ')}{tag && <> <span className="scenario-tag">{tag}</span></>}</>;
+}
+
+/** "What this bar means" for a scenario sprint: every committed item, done or not, plus what was added. */
+function SprintCard({ s, team, chart, lead }: { s: SprintScenario; team: TeamId; chart: BarChartId; lead: string }) {
   const { period } = useNav();
   // Stay on the same chart when walking through the scenario sprints, if it is a per-sprint chart.
   const walkChart: BarChartId = BAR_CHARTS[chart].barName === 'sprint' ? chart : 'commit';
+  const title = chart === 'source' ? `Sprint 23, item by item` : `What this bar means: ${s.sprint}, item by item`;
   return (
-    <section className="card" aria-labelledby="story">
-      <div className="card-head">
-        <div className="card-head-text">
-          <h2 className="card-title" id="story">What happened in {s.sprint} <span className="scenario-tag">Sample scenario</span></h2>
-          <p className="card-sub">{s.dates} · Sprint goal: {s.goal}</p>
-        </div>
+    <section className="card" aria-labelledby="means-sprint">
+      <div className="card-head-text">
+        <h2 className="card-title" id="means-sprint">{title} <span className="scenario-tag">Sample scenario</span></h2>
+        <p className="card-sub">{s.dates} · Sprint goal: {s.goal}</p>
       </div>
+      <p className="detail-lead">{lead}</p>
       <div className="scenario-stats">
-        <div className="scenario-stat"><b>{s.committed}</b><span>Items committed at planning</span></div>
-        <div className="scenario-stat"><b>{s.done}</b><span>Items done by the last day</span></div>
-        <div className="scenario-stat"><b>{s.committed - s.done}</b><span>Items carried over</span></div>
+        <div className="scenario-stat"><b>{committedCount(s)}</b><span>Committed at planning</span></div>
+        <div className="scenario-stat"><b>{doneCount(s)}</b><span>Done by the last day</span></div>
+        <div className="scenario-stat"><b>{s.notDone.length}</b><span>Not done, carried over</span></div>
+        <div className="scenario-stat"><b>{s.added.length}</b><span>Added after planning</span></div>
+      </div>
+      <div className="item-cols">
+        <div>
+          <h3 className="group-label">Not done ({s.notDone.length})</h3>
+          <ul className="item-list">
+            {s.notDone.map((n) => (
+              <li key={n.item}>
+                <Item text={n.item} tag={STATUS_TAG[n.status]} />
+                <span className="item-why">{n.why}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="group-label">Done ({doneCount(s)})</h3>
+          <ul className="item-list">
+            {s.doneItems.map((d) => <li key={d}><Item text={d} tag={carriedIn(team, s.sprint, d) ? 'Carried in' : undefined} /></li>)}
+          </ul>
+        </div>
+        <div>
+          <h3 className="group-label">Added after planning ({s.added.length})</h3>
+          <ul className="item-list">
+            {s.added.map((d) => <li key={d}><Item text={d} /></li>)}
+          </ul>
+          <p className="footnote" style={{ marginTop: 8 }}>Unplanned work. Not part of the commitment, so it does not raise or lower commitment met.</p>
+        </div>
       </div>
       <div className="grid-2">
         <div>
-          <p className="group-label">What happened</p>
+          <h3 className="group-label">What happened</h3>
           <ul className="scenario-list">{s.events.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
-        <div>
-          <p className="group-label">Carried over, including</p>
-          <ul className="scenario-list">
-            {s.carried.map((c) => {
-              const [id, ...rest] = c.split(' ');
-              return <li key={c}><span className="mono">{id}</span> {rest.join(' ')}</li>;
-            })}
-          </ul>
-        </div>
+        <p className="scenario-takeaway" style={{ alignSelf: 'start' }}><strong>Retro decision:</strong> {s.takeaway}</p>
       </div>
-      <p className="scenario-takeaway"><strong>Retro decision:</strong> {s.takeaway}</p>
       <div className="filter">
         <span className="filter-label" id="walk">Scenario sprints</span>
         <div className="seg" role="group" aria-labelledby="walk">
@@ -257,7 +285,7 @@ function meaning(def: BarChartDef, team: TeamId, period: 6 | 12, key: string, v:
   switch (def.id) {
     case 'commit':
       return s
-        ? `In ${key} (${s.dates}), ${name} finished ${s.done} of the ${s.committed} work items it committed to at sprint planning: ${v}%.${t}`
+        ? `In ${key} (${s.dates}), ${name} finished ${doneCount(s)} of the ${committedCount(s)} work items it committed to at sprint planning: ${v}%.${t}`
         : `In ${key}, ${name} finished ${v}% of the work items it committed to at sprint planning.${t}`;
     case 'unpl':
       return `${v}% of the work in ${key} was added after sprint planning, so it was not in the plan the team committed to.${t}`;
