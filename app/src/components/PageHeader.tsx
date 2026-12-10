@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import logo from '../assets/logo.png';
 import { attentionItems } from '../data/metrics';
 import { DATA_AS_OF, DATA_SOURCES, TEAMS, type TeamId } from '../data/teams';
 import { pathFor, useNav } from '../hooks/useNav';
@@ -20,6 +21,8 @@ interface Props {
   extra?: ReactNode;
   /** Where each team tab links to. Defaults to the same view for that team. */
   teamPath?: (team: TeamId) => string;
+  /** Show the 402 SWEG emblem inline to the right of the page title. */
+  showLogo?: boolean;
 }
 
 function Title({ title, accent }: { title: string; accent?: string }) {
@@ -29,7 +32,7 @@ function Title({ title, accent }: { title: string; accent?: string }) {
 }
 
 /** Title, then filters in one row in the same place on every screen (annotation T1). */
-export function PageHeader({ title, accent, subtitle, teamTabs = false, periodToggle = true, exportButton, teamPath }: Props) {
+export function PageHeader({ title, accent, subtitle, teamTabs = false, periodToggle = true, exportButton, teamPath, showLogo = false }: Props) {
   const { view, team, period, lastTeam } = useNav();
   const { openExport } = useDialogs();
   const current = team ?? lastTeam;
@@ -38,7 +41,16 @@ export function PageHeader({ title, accent, subtitle, teamTabs = false, periodTo
     <header className="page-head">
       <div className="page-head-top">
         <div>
-          <h1 className="page-title"><Title title={title} accent={accent} /></h1>
+          <h1 className={`page-title${showLogo ? ' page-title-logo-row' : ''}`}>
+            {showLogo ? (
+              <>
+                <span><Title title={title} accent={accent} /></span>
+                <img className="page-title-logo" src={logo} alt="" aria-hidden="true" width={249} height={256} />
+              </>
+            ) : (
+              <Title title={title} accent={accent} />
+            )}
+          </h1>
           <p className="page-sub">{subtitle}</p>
         </div>
         {exportButton && (

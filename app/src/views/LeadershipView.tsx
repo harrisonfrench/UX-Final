@@ -76,6 +76,7 @@ export function LeadershipView() {
         title="Leadership overview"
         accent="overview"
         subtitle="Status of every team on all 9 KPIs. Select a team to see its trends."
+        showLogo
       />
       <Hero />
 
