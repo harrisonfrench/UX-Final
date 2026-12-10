@@ -46,6 +46,7 @@ export function Layout() {
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <div className="backdrop" aria-hidden />
       <div className="shell">
+        <div className="backdrop-emblem" aria-hidden />
         <nav className="sidebar" aria-label="Dashboard views">
           <img className="brand-logo" src={logo} alt="402nd Software Engineering Group" width={40} height={41} />
           <div className="nav-list">

@@ -42,6 +42,8 @@
   --bg-4: #0d1a4a;
   --bg-5: #c9a54a;           /* a little gold warmth, like lamp light */
   --bg-veil: rgba(236, 241, 252, 0.06);
+  --emblem-opacity: 0.1;
+  --emblem-blend: multiply;
 
   /* Glass */
   --glass: rgba(230, 236, 248, 0.62);
@@ -160,6 +162,8 @@
   --bg-4: #02040d;
   --bg-5: #4a3a12;
   --bg-veil: rgba(0, 0, 0, 0.35);
+  --emblem-opacity: 0.12;
+  --emblem-blend: screen;
 
   --glass: rgba(12, 18, 46, 0.74);
   --glass-border: rgba(255, 255, 255, 0.08);
