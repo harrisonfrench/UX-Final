@@ -142,7 +142,7 @@ a { color: inherit; text-decoration: none; }
 .page-head-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .page-title { margin: 0; font-size: var(--fs-title); line-height: var(--lh-title); font-weight: var(--fw-title); letter-spacing: -0.02em; }
 .page-title-logo-row { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.25em; }
-.page-title-logo { height: 0.94em; width: auto; flex: none; display: block; filter: drop-shadow(0 2px 8px rgba(10, 18, 54, 0.16)); }
+.page-title-logo { height: 0.94em; width: auto; flex: none; display: block; transform: translateY(0.12em); /* center on the letters (cap top to descender), not the line box */ filter: drop-shadow(0 2px 8px rgba(10, 18, 54, 0.16)); }
 .page-title .accent { color: var(--accent); }
 .page-sub { margin: 8px 0 0; color: var(--muted); }
 .filters { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; }
